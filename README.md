@@ -29,7 +29,7 @@
 第 1 周的环境脚本会安装 RISC-V 交叉编译工具链和 QEMU，编译一个双文件样例并在 QEMU 中运行（预期退出码为 42）。
 
 ```bash
-git clone <repo-url> toolchain-lab
+git clone https://github.com/YogzZ/toolchain-lab.git
 cd toolchain-lab/stage1-riscv-linker
 bash week1-setup.sh
 ```
