@@ -1,8 +1,6 @@
-# Lab 3.3 cuda：CUDA GEMM
+# Lab 4.3 cuda：CUDA GEMM
 
-上一个：[Lab 3.2 cpu](lab2-cpu.md) · [阶段 3](README.md) · 下一个：[Lab 3.4 triton](lab4-triton.md)
-
-这个 lab 在 GPU 上实现 GEMM，按 Simon Boehm 文章的顺序，从朴素 kernel 逐步优化到 cuBLAS 性能的 70% 以上。每一版都用 Nsight Compute 测出瓶颈，再决定下一步优化什么。
+这个 lab 在 GPU 上实现 GEMM，按 Simon Boehm 文章的顺序，从朴素 kernel 逐步优化到 cuBLAS 性能的 70% 以上。每一版都用 Nsight Compute（`ncu`）测出瓶颈，再决定下一步优化什么。
 
 ## 准备
 
@@ -27,7 +25,7 @@
 ## 开始
 
 ```bash
-cd stage3-gemm-opt
+cd stage4-gpu-ml-compiler
 mkdir -p gpu-gemm && cd gpu-gemm
 nvidia-smi        # 确认 GPU 型号
 nvcc --version
@@ -81,7 +79,7 @@ ncu --set full -o v3 ./gemm 4096
 
 ## 思考题
 
-**Question 1.** GPU 上的 shared memory 分块和 CPU 上的 cache tiling 有什么相同和不同？bank conflict 在 CPU 上有对应概念吗？
+**Question 1.** GPU 上的 shared memory 分块和 Lab 4.2 在 CPU 上做的 cache tiling 有什么相同和不同？bank conflict 在 CPU 上有对应概念吗？
 
 **Question 2.** 从你的 `ncu` 数据看，最优版本的瓶颈在计算、显存还是指令发射？
 
@@ -93,4 +91,4 @@ ncu --set full -o v3 ./gemm 4096
 
 - [ ] 最优版达到 cuBLAS 的 70% 以上
 - [ ] 每一版的 GFLOP/s 和 `ncu` 指标写入笔记
-- [ ] 两道思考题写入 `notes/lab3.3-cuda.md`
+- [ ] 两道思考题写入 `notes/lab4.3-cuda.md`

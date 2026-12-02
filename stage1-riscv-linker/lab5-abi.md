@@ -1,7 +1,5 @@
 # Lab 1.5 abi：ABI 分层
 
-上一个：[Lab 1.4 dyn](lab4-dyn.md) · [阶段 1](README.md) · 下一阶段：[阶段 2](../stage2-bril-opt/README.md)
-
 前几个 lab 处理的是指令集和目标文件层面的约定。这个 lab 研究更上一层的问题：不同语言之间、同一个库的不同版本之间怎样保持二进制兼容，以及 Rust 为什么不提供稳定 ABI。
 
 ## 准备
@@ -37,7 +35,7 @@ cargo new --lib abi-demo
 
 ### 任务 1：分层图 `简单`
 
-画一张分层图，从下到上依次是：ISA 与调用约定、ELF 与动态链接器、C ABI、语言运行时 ABI（Swift resilience、Rust 的不稳定 ABI、C++ Itanium ABI）。每层标出它保证什么、由谁实现（硬件、编译器、链接器、加载器、运行时）。
+画一张分层图，从下到上依次是：ISA 与调用约定、ELF 与动态链接器、C ABI、语言运行时 ABI（Swift resilience、Rust 的不稳定 ABI、C++ Itanium ABI 与 `.eh_frame` / personality routine 异常栈展开）。每层标出它保证什么、由谁实现（硬件、编译器、链接器、加载器、运行时）。
 
 ### 任务 2：破坏 ABI `中等`
 
@@ -57,11 +55,11 @@ cargo new --lib abi-demo
 
 **Question 1.** 不透明指针方案解决了任务 2 的什么问题，付出了什么代价？Swift 的 resilience 机制和它有什么相同和不同？
 
-**Question 2.** Rust 为什么不承诺稳定 ABI？如果要承诺，至少要固定哪些东西？
+**Question 2.** Rust 为什么不承诺稳定 ABI？如果要承诺，至少要固定哪些东西（包括类型布局、泛型/单态化、trait object vtable、panic 栈展开机制等）？回顾 Lab 1.1 和 Lab 1.2 中看到的 `.cfi_*` 与 `.eh_frame`，它们在语言运行时层的零开销异常/panic 展开里扮演什么角色？
 
 ## 完成清单
 
 - [ ] 分层图写入笔记
 - [ ] 任务 2 两种接口的实验记录写入笔记
 - [ ] 两道思考题写入 `notes/lab1.5-abi.md`
-- [ ] 写完[阶段总结](README.md#阶段总结)
+- [ ] 写完阶段总结，写入 `notes/stage1-summary.md`

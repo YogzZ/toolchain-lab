@@ -1,7 +1,5 @@
 # 阶段 1：RISC-V 与链接器
 
-[返回课程主页](../README.md) · 下一阶段：[阶段 2](../stage2-bril-opt/README.md)
-
 这个阶段从机器指令开始，逐层往上。你会先读懂 RISC-V 汇编和调用约定，再解析 ELF 目标文件，然后用 Rust 写一个静态链接器，把多个 `.o` 链接成可执行文件。最后两个 lab 研究动态链接和 ABI，看这些机制怎样扩展到跨库、跨语言的场景。
 
 做完这个阶段，你应该能解释一条 `call` 指令从源码到最终地址经过了哪些步骤。
@@ -23,7 +21,7 @@ bash setup.sh
 sudo apt-get install -y gdb-multiarch   # Lab 1.1 起用于调试 QEMU 中的程序
 ```
 
-`setup.sh` 会安装 `gcc-riscv64-linux-gnu`、`binutils-riscv64-linux-gnu`、`qemu-user`，然后编译 `add.c` + `main.c` 并在 QEMU 里运行，退出码应为 `42`。之后几个 lab 都以这两个文件为最小样例。
+`setup.sh` 会安装 `gcc-riscv64-linux-gnu`、`binutils-riscv64-linux-gnu`、`qemu-user`，然后编译 `add.c` + `main.c` 并在 QEMU 里运行，退出码应为 `42`。之后几个 lab 都以这两个文件为最小样例；其中 Lab 1.3 手写静态链接器时，会用 `-fno-pic -fno-pie -fno-asynchronous-unwind-tables -mno-relax` 编译测试输入，避免默认生成的 PIE 与展开表干扰起步阶段。
 
 Rust 代码按 lab 分目录放在这里：
 

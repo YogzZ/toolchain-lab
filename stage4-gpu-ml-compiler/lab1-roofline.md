@@ -1,6 +1,4 @@
-# Lab 3.1 roofline：机器建模与朴素 GEMM
-
-[阶段 3](README.md) · 下一个：[Lab 3.2 cpu](lab2-cpu.md)
+# Lab 4.1 roofline：机器建模与朴素 GEMM
 
 优化之前，先确定性能上限。这个 lab 测出机器的计算峰值和内存带宽，画出 Roofline 图，然后实现朴素 GEMM 和它的 6 种循环顺序，用 Roofline 解释它们的性能差异。
 
@@ -25,7 +23,7 @@
 ## 开始
 
 ```bash
-cd stage3-gemm-opt
+cd stage4-gpu-ml-compiler
 cargo new cpu-gemm
 ```
 
@@ -80,10 +78,10 @@ cargo new cpu-gemm
 
 **Question 1.** 朴素 GEMM 的算术强度（FLOP / byte）是多少？在 Roofline 图上标出它的位置，它离峰值有多远？
 
-**Question 2.** 编译器为什么一般不会自动交换循环顺序？Lab 2 里的数据流分析能提供哪些需要的信息，还缺什么？
+**Question 2.** 结合阶段 2 和阶段 3 的知识思考：编译器为什么通常不会自动把 `ijk` 交换成 `ikj`？Lab 2.3 的数据流分析与 Lab 2.6 / Lab 3.3 的别名分析各自能提供什么信息，还缺什么（例如数组下标的循环依赖分析、数值精度结合律限制与访存代价模型）？
 
 ## 完成清单
 
 - [ ] Roofline 图和机器参数表写入笔记
 - [ ] 6 种循环顺序的性能曲线写入笔记
-- [ ] 两道思考题写入 `notes/lab3.1-roofline.md`
+- [ ] 两道思考题写入 `notes/lab4.1-roofline.md`

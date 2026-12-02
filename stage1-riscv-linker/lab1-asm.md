@@ -1,7 +1,5 @@
 # Lab 1.1 asm：RISC-V 汇编与调用约定
 
-[阶段 1](README.md) · 下一个：[Lab 1.2 elf](lab2-elf.md)
-
 这个 lab 让你读懂编译器生成的 RISC-V 汇编，并亲手写一个遵守调用约定的汇编函数。后面写链接器时要逐位修改指令编码，所以这里先掌握指令格式和栈帧。
 
 ## 准备
@@ -98,7 +96,7 @@ riscv64-linux-gnu-gcc -O2 -S -fno-asynchronous-unwind-tables sum.c -o sum-O2.s
 <details>
 <summary>提示</summary>
 
-- `-fno-asynchronous-unwind-tables` 会去掉 `.cfi_*` 指示符，让汇编更好读
+- `-fno-asynchronous-unwind-tables` 会去掉 `.cfi_*`（Call Frame Information）指示符，让汇编更好读。可以先不加这个参数编译一次看一眼：汇编器会用这些 `.cfi_*` 生成 `.eh_frame` 节，让 `gdb` 回溯调用栈以及 C++/Rust 在不保留帧指针的情况下做零开销异常/panic 栈展开
 - 留意变量是留在寄存器还是写回栈、循环条件判断的位置、有没有强度削弱或循环展开。这些变换在阶段 2 会亲手实现
 
 </details>

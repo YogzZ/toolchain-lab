@@ -1,7 +1,5 @@
 # Lab 1.2 elf：ELF 目标文件格式
 
-上一个：[Lab 1.1 asm](lab1-asm.md) · [阶段 1](README.md) · 下一个：[Lab 1.3 ld](lab3-ld.md)
-
 这个 lab 用 Rust 写一个 `rv-readelf`。它不依赖任何 ELF 解析库，从原始字节中读出头部、节表、符号表和重定位表。Lab 1.3 的链接器会复用这里的解析代码，设计数据结构时要考虑这一点。
 
 ## 准备
@@ -94,7 +92,8 @@ cargo new rv-readelf
 <summary>提示</summary>
 
 - 完全复现 `readelf` 的列宽很费时间。可以只要求字段值一致：两边都用 `awk` 或 `sed` 规整空白后再 `diff`
-- `demo.elf` 是静态链接的可执行文件，符号和节都比 `.o` 多很多，适合发现边界情况
+- 建议先让 `main.o` 和 `add.o` 与系统 `readelf` 做到字段完全一致，再拿 `demo.elf` 做边界压力测试
+- `demo.elf` 静态链接了完整的 glibc，节表、符号表和重定位表（如 `.rela.plt` 中的 `R_RISCV_IRELATIVE`、符号中的 `STT_GNU_IFUNC` 等 GNU 扩展条目）比 `.o` 复杂得多；同时可以留意 `-S` 输出里的 `.eh_frame` 与调试节。确保遇到未知的 GNU 扩展类型编号时能稳定输出十六进制或可读名，而不是崩溃
 
 </details>
 
@@ -102,7 +101,7 @@ cargo new rv-readelf
 
 ```bash
 cd rv-readelf
-for f in ../main.o ../add.o ../demo.elf; do
+for f in ../main.o ../add.o; do
   for opt in -h -S -s -r; do
     diff <(cargo run -q -- $opt "$f" | tr -s ' ') \
          <(riscv64-linux-gnu-readelf -W $opt "$f" | tr -s ' ') \
@@ -111,7 +110,7 @@ for f in ../main.o ../add.o ../demo.elf; do
 done
 ```
 
-没有 `MISMATCH` 输出即为通过。如果你的输出格式和 `readelf` 不同，按你的规整方式调整这个脚本。
+`main.o` 和 `add.o` 没有 `MISMATCH` 输出即为核心通过；随后对 `../demo.elf` 运行 `-h -S -s -r`，确认无崩溃且关键字段（头部、节名、主要符号与重定位项）一致。如果你的输出格式和 `readelf` 不同，按你的规整方式调整这个脚本。
 
 ## 思考题
 

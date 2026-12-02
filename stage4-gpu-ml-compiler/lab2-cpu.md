@@ -1,8 +1,6 @@
-# Lab 3.2 cpu：CPU GEMM
+# Lab 4.2 cpu：CPU GEMM 与优化诊断
 
-上一个：[Lab 3.1 roofline](lab1-roofline.md) · [阶段 3](README.md) · 下一个：[Lab 3.3 cuda](lab3-cuda.md)
-
-这个 lab 按 BLIS / GotoBLAS 的思路，依次加入分块、packing、手写 SIMD micro-kernel 和多线程，把 Rust GEMM 的单线程性能提升到理论峰值的一半以上。最后和编译器的自动向量化结果对比。
+这个 lab 按 BLIS / GotoBLAS 的思路，依次加入分块、packing、手写 SIMD micro-kernel 和多线程，把 Rust GEMM 的单线程性能提升到理论峰值的一半以上。最后不只是看生成汇编，还要结合 LLVM 优化诊断（remarks）与中间 IR，从编译器视角弄清为什么自动向量化达不到手写效果。
 
 ## 准备
 
@@ -26,7 +24,7 @@
 
 ## 开始
 
-继续在 Lab 3.1 的 `cpu-gemm` 项目里添加新版本。在 `.cargo/config.toml` 中设置 `rustflags = ["-C", "target-cpu=native"]`。
+继续在 Lab 4.1 的 `cpu-gemm` 项目里添加新版本。在 `.cargo/config.toml` 中设置 `rustflags = ["-C", "target-cpu=native"]`。
 
 ## 任务
 
@@ -60,9 +58,22 @@
 
 </details>
 
-### 任务 4：对比自动向量化 `中等`
+### 任务 4：编译器优化诊断与自动向量化分析 `中等`
 
-用 `-C opt-level=3 -C target-cpu=native` 编译朴素版本和分块版本，用 `cargo asm` 或 `objdump` 查看关键循环的汇编，和你的手写版本对比。
+用 `-C opt-level=3 -C target-cpu=native` 编译朴素版本和分块版本，开启 LLVM 优化诊断参数导出向量化/循环优化决策，再配合 `cargo asm` 与 `--emit=llvm-ir` 查看关键循环，对比手写 SIMD micro-kernel 分析差距来源。
+
+<details>
+<summary>提示</summary>
+
+- 在 `cargo rustc` 中传入诊断参数观察 LLVM 决定：
+  ```bash
+  RUSTFLAGS="-C target-cpu=native -C llvm-args=-pass-remarks=loop-vectorize -C llvm-args=-pass-remarks-missed=loop-vectorize" \
+    cargo build --release
+  ```
+- 若怀疑是别名检查、运行时边界检查（slice bounds check）或浮点重结合（`f32` 加法不满足结合律）阻碍了优化，加上 `-pass-remarks-analysis=loop-vectorize` 看 LLVM 给出的具体拒绝理由
+- 用你在 Lab 2.6（别名分析）、Lab 3.3（LLVM IR / `noalias`）和 Lab 3.4（寄存器分配）学到的知识逐条解读这些诊断输出
+
+</details>
 
 ## 测试
 
@@ -71,9 +82,9 @@
 
 ## 思考题
 
-**Question 1.** 分块之后的算术强度变成多少？在 Lab 3.1 的 Roofline 图上标出它，和朴素版本对比。
+**Question 1.** 分块之后的算术强度变成多少？在 Lab 4.1 的 Roofline 图上标出它，和朴素版本对比。
 
-**Question 2.** Lab 2 里的 LICM 能把 GEMM 最内层循环的哪些计算外提？编译器为什么一般不会自动做 tiling？
+**Question 2.** 从任务 4 的 LLVM 优化诊断和 `llvm-ir` 中，找出阻碍编译器自动达到手写性能的关键原因（如 slice 越界检查、指针别名或浮点结合律）；另外，Lab 2.5 的 LICM 能把 GEMM 最内层循环的哪些计算外提，普通标量编译器为什么不会自动做多层缓存分块与 packing？
 
 ## 挑战
 
@@ -83,4 +94,5 @@
 
 - [ ] 单线程达到理论峰值的 50% 以上
 - [ ] 「优化步骤 vs GFLOP/s」曲线和强扩展曲线写入笔记
-- [ ] 两道思考题写入 `notes/lab3.2-cpu.md`
+- [ ] LLVM 优化诊断（`-pass-remarks`）与自动向量化对比分析写入笔记
+- [ ] 两道思考题写入 `notes/lab4.2-cpu.md`

@@ -1,7 +1,5 @@
 # Lab 1.4 dyn：动态链接与 linker relaxation
 
-上一个：[Lab 1.3 ld](lab3-ld.md) · [阶段 1](README.md) · 下一个：[Lab 1.5 abi](lab5-abi.md)
-
 这个 lab 分两部分。第一部分用现有工具跟踪一次动态链接的函数调用，理解 PLT、GOT 和动态链接器怎样配合。第二部分回到 `rv-ld`，实现 RISC-V 特有的 linker relaxation。
 
 ## 准备
@@ -35,7 +33,7 @@ riscv64-linux-gnu-gcc main.c -L. -ladd -o dyn.elf
 qemu-riscv64 -L /usr/riscv64-linux-gnu -E LD_LIBRARY_PATH=. ./dyn.elf; echo $?
 ```
 
-实现 relaxation 时，重新编译 Lab 1.3 的测试输入，这次不加 `-mno-relax`。
+实现 relaxation 时，重新编译 Lab 1.3 的测试输入：保持 `-fno-pic -fno-pie -fno-asynchronous-unwind-tables`，只是**去掉** `-mno-relax`。
 
 ## 任务
 
@@ -52,25 +50,35 @@ qemu-riscv64 -L /usr/riscv64-linux-gnu -E LD_LIBRARY_PATH=. ./dyn.elf; echo $?
 
 </details>
 
-### 任务 2：`R_RISCV_CALL` relaxation `困难`
+### 任务 2：`R_RISCV_CALL` 迭代松弛 `中等`
 
-给 `rv-ld` 加上 relaxation：当 `R_RISCV_CALL` / `R_RISCV_CALL_PLT` 后面跟着 `R_RISCV_RELAX`，且目标在 `jal` 的 ±1 MiB 范围内时，把 `auipc` + `jalr` 缩成一条 `jal`。删掉 4 个字节后，要正确调整后续符号地址、其他重定位的偏移，以及 `R_RISCV_ALIGN` 要求的对齐填充。加一个 `--no-relax` 选项关闭这个功能。
+先用不含 `.p2align` 的测试输入，给 `rv-ld` 加上函数调用松弛：当 `R_RISCV_CALL` / `R_RISCV_CALL_PLT` 后面跟着 `R_RISCV_RELAX`，且目标在 `jal` 的 ±1 MiB 范围内时，把 `auipc` + `jalr` 缩成一条 `jal`。删掉 4 个字节后，正确调整后续符号地址与其他重定位的偏移，并迭代收敛。同时添加一个 `--no-relax` 选项关闭这个功能。
 
 <details>
 <summary>提示</summary>
 
-- 删除字节会让其他调用变近，原来不能 relax 的调用可能变得可以。一种做法是反复迭代直到没有变化
+- 删除字节会让其他调用变近，原来不能 relax 的调用可能变得可以。最直观的做法是反复迭代直到没有字节被删除
 - 为每个输入节维护「在偏移 X 处删除了 N 字节」的列表，用它把旧偏移映射到新偏移
-- `R_RISCV_ALIGN` 的 addend 表示汇编器预留的 `nop` 字节数，链接器要删掉多余的 `nop`，使下一条指令满足对齐
 - `jal` 的目标是 `ra` 时用 `jal ra, offset`，目标是尾调用（`jalr x0`）时用 `jal x0, offset`
+
+</details>
+
+### 任务 3：`R_RISCV_ALIGN` 对齐处理 `困难`
+
+在任务 2 跑通的基础上，处理汇编器为 `.p2align` / `.align` 预留的 `R_RISCV_ALIGN` 重定位：由于前面的代码被删减，下一条指令的对齐位置会发生变化，需要删掉多余的 `nop` 填充字节使对齐重新满足要求。
+
+<details>
+<summary>提示</summary>
+
+- `R_RISCV_ALIGN` 的 `r_addend` 表示汇编器预留的填充字节数（最多需要这么多字节的 `nop`）；计算当前地址距目标对齐边界还差多少字节，再把多余的填充字节删掉
+- 删除对齐填充字节同样会改变后续符号和重定位偏移，记得复用任务 2 的偏移映射并纳入同一轮地址更新
 
 </details>
 
 ## 测试
 
-- Lab 1.3 的所有测试用例，在 relax 和 `--no-relax` 两种模式下退出码一致
-- relax 后 `.text` 体积变小，用 `riscv64-linux-gnu-size` 对比
-- 加一个包含 `.p2align` 的汇编用例，确认对齐处理正确
+- 先用无 `.p2align` 的 Lab 1.3 全部测试用例，验证 relax 和 `--no-relax` 两种模式下退出码一致、`.text` 体积变小（用 `riscv64-linux-gnu-size` 对比）
+- 再加入包含 `.p2align`（如 `.p2align 4`）的汇编用例，通过 `objdump -d` 确认对齐目标指令的虚拟地址满足对齐且运行正确
 
 ## 思考题
 
@@ -85,5 +93,6 @@ qemu-riscv64 -L /usr/riscv64-linux-gnu -E LD_LIBRARY_PATH=. ./dyn.elf; echo $?
 ## 完成清单
 
 - [ ] PLT/GOT 跳转流程图写入笔记
-- [ ] relax 后的程序运行结果与 `--no-relax` 版本一致，`.text` 体积变小
+- [ ] `R_RISCV_CALL` relaxation 与 `--no-relax` 结果一致、`.text` 体积变小
+- [ ] 包含 `.p2align` 的 `R_RISCV_ALIGN` 用例验证通过
 - [ ] 两道思考题写入 `notes/lab1.4-dyn.md`

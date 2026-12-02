@@ -1,7 +1,5 @@
 # Lab 1.3 ld：静态链接
 
-上一个：[Lab 1.2 elf](lab2-elf.md) · [阶段 1](README.md) · 下一个：[Lab 1.4 dyn](lab4-dyn.md)
-
 这个 lab 用 Rust 写一个最小的 RISC-V 静态链接器 `rv-ld`。它读入多个 `.o`，合并段，解析符号，分配地址，处理重定位，最后写出能在 QEMU 里运行的可执行 ELF。解析部分复用 Lab 1.2 的代码。
 
 ## 准备
@@ -36,12 +34,15 @@ cargo new rv-ld
 先准备一个不依赖 libc 的启动文件 `start.S`：调用 `main`，然后把返回值作为退出码执行 `exit` 系统调用。
 
 ```bash
-riscv64-linux-gnu-gcc -c -mno-relax start.S main.c add.c
+riscv64-linux-gnu-gcc -c -fno-pic -fno-pie -fno-asynchronous-unwind-tables -mno-relax start.S main.c add.c
 cargo run -- start.o main.o add.o -o out.elf
 qemu-riscv64 ./out.elf; echo $?   # 期望 42
 ```
 
-`-mno-relax` 让编译器不产生 `R_RISCV_RELAX` 和 `R_RISCV_ALIGN`，relaxation 留到 Lab 1.4 处理。
+这几个编译参数各有作用：
+- `-fno-pic -fno-pie`：Ubuntu 默认的交叉编译工具链往往会启用 PIE，从而产出 `R_RISCV_GOT_HI20` 等位置无关重定位，这里先关闭以聚焦静态链接核心模型
+- `-fno-asynchronous-unwind-tables`：不生成 `.eh_frame` 栈展开表及其重定位项（如 `R_RISCV_32_PCREL`、`R_RISCV_ADD32`、`R_RISCV_SUB32`）
+- `-mno-relax`：让编译器不产生 `R_RISCV_RELAX` 和 `R_RISCV_ALIGN`，relaxation 留到 Lab 1.4 处理
 
 ## 任务
 
@@ -98,6 +99,7 @@ qemu-riscv64 ./out.elf; echo $?   # 期望 42
 
 - 先写一组小函数，分别把立即数编码进 I/S/B/U/J 型指令，并给每个函数写单元测试，和 `objdump` 的结果比较
 - `PCREL_LO12` 引用的符号是 `auipc` 那条指令处的标签。你要找到那条 `auipc` 上的 `PCREL_HI20` 重定位，用它的目标地址和 `auipc` 的地址算出低 12 位
+- 跳过目标节（`sh_info`）未并入输出段的 `.rela.*` 节（例如某些目标文件仍自带的 `.eh_frame` 或 `.debug_*` 重定位表），避免被无关节的重定位类型卡住
 - 输出时检查范围：`BRANCH` 和 `JAL` 超出范围要报错，而不是静默截断
 
 </details>
